@@ -39,13 +39,13 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon || (sleep 15 && ./gradlew assembleDebug --no-daemon)
 
       - name: Build Release APK & AAB
         working-directory: android
         run: |
-          ./gradlew assembleRelease || true
-          ./gradlew bundleRelease || true
+          ./gradlew assembleRelease --no-daemon || true
+          ./gradlew bundleRelease --no-daemon || true
 
       - name: Package Artifacts
         run: |
