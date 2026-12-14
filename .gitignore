@@ -1,0 +1,14 @@
+node_modules/
+.gradle/
+build/
+android/app/build/
+android/.gradle/
+android/build/
+ios/App/build/
+ios/App/Pods/
+ios/App/App.xcworkspace/xcuserdata/
+dist-android/
+dist-ios/
+*.log
+.DS_Store
+Thumbs.db

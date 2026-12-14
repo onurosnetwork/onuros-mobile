@@ -1,0 +1,6 @@
+{
+  "appId": "com.onuros.wallet",
+  "appName": "Onuros Wallet",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
