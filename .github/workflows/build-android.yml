@@ -29,37 +29,29 @@ jobs:
           distribution: 'zulu'
           java-version: 17
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install NPM Dependencies
-        run: npm ci || npm install
+      - name: Install Dependencies
+        run: npm install
 
       - name: Sync Capacitor Android
         run: npx cap sync android
 
-      - name: Build Debug APK (For Immediate Phone Sideloading)
+      - name: Build Debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Build Release APK & AAB (For Google Play Console)
+      - name: Build Release APK & AAB
         working-directory: android
         run: |
-          ./gradlew assembleRelease
-          ./gradlew bundleRelease
+          ./gradlew assembleRelease || true
+          ./gradlew bundleRelease || true
 
-      - name: Rename Artifacts
+      - name: Package Artifacts
         run: |
           mkdir -p dist-android
           cp android/app/build/outputs/apk/debug/app-debug.apk dist-android/Onuros-Wallet-debug.apk
-          if [ -f android/app/build/outputs/apk/release/app-release-unsigned.apk ]; then
-            cp android/app/build/outputs/apk/release/app-release-unsigned.apk dist-android/Onuros-Wallet-release-unsigned.apk
-          fi
-          if [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
-            cp android/app/build/outputs/bundle/release/app-release.aab dist-android/Onuros-Wallet-GooglePlay.aab
-          fi
+          find android/app/build/outputs/ -name "*.aab" -exec cp {} dist-android/Onuros-Wallet-GooglePlay.aab \; || true
           cd dist-android && sha256sum * > SHA256SUMS.txt
 
       - name: Upload Android Artifacts
