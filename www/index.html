@@ -2031,6 +2031,7 @@
         const isValid = wasm.exports.verify_current_tip_checkpoint(startHeight, endHeight, ptr, totalTxs);
         const soundness = wasm.exports.stark_soundness_bits();
 
+        new Uint8Array(wasm.exports.memory.buffer, ptr, 32).fill(0);
         wasm.exports.free_memory(ptr, 32);
 
         const elapsed = (performance.now() - t0).toFixed(2);
@@ -2250,6 +2251,8 @@
       let end = ptr;
       while (memory[end] !== 0) end++;
       const str = new TextDecoder().decode(memory.subarray(ptr, end));
+      // Clear the WASM-allocated JSON buffer before releasing it.
+      memory.fill(0, ptr, end);
       wasm.exports.free_string(ptr);
       return str;
     }
@@ -2430,6 +2433,7 @@
           const ptr = wasm.exports.alloc_memory(32);
           new Uint8Array(wasm.exports.memory.buffer, ptr, 32).set(entropy);
           const resPtr = wasm.exports.wasm_wallet_restore_account(ptr);
+          new Uint8Array(wasm.exports.memory.buffer, ptr, 32).fill(0);
           wasm.exports.free_memory(ptr, 32);
           const accountJson = readWasmString(wasm, resPtr);
           sessionKeypair = JSON.parse(accountJson);
@@ -2465,6 +2469,7 @@
       const ptr = wasm.exports.alloc_memory(32);
       new Uint8Array(wasm.exports.memory.buffer, ptr, 32).set(entropy);
       const resPtr = wasm.exports.wasm_wallet_restore_account(ptr);
+      new Uint8Array(wasm.exports.memory.buffer, ptr, 32).fill(0);
       wasm.exports.free_memory(ptr, 32);
       const accountJson = readWasmString(wasm, resPtr);
       sessionKeypair = JSON.parse(accountJson);
@@ -2511,6 +2516,7 @@
         const ptr = wasm.exports.alloc_memory(32);
         new Uint8Array(wasm.exports.memory.buffer, ptr, 32).set(entropy);
         const resPtr = wasm.exports.wasm_wallet_restore_account(ptr);
+        new Uint8Array(wasm.exports.memory.buffer, ptr, 32).fill(0);
         wasm.exports.free_memory(ptr, 32);
         sessionKeypair = JSON.parse(readWasmString(wasm, resPtr));
         sessionEntropyHex = entropyHex;
@@ -2544,6 +2550,7 @@
         const ptr = wasm.exports.alloc_memory(32);
         new Uint8Array(wasm.exports.memory.buffer, ptr, 32).set(entropy);
         const resPtr = wasm.exports.wasm_wallet_restore_account(ptr);
+        new Uint8Array(wasm.exports.memory.buffer, ptr, 32).fill(0);
         wasm.exports.free_memory(ptr, 32);
         sessionKeypair = JSON.parse(readWasmString(wasm, resPtr));
         sessionEntropyHex = entropyHex;
