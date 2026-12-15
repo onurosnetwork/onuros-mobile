@@ -39,7 +39,7 @@ jobs:
         working-directory: ios/App
         run: |
           xcodebuild \
-            -workspace App.xcworkspace \
+            -project App.xcodeproj \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
@@ -56,7 +56,7 @@ jobs:
           cp -r build/Build/Products/Release-iphoneos/App.app Payload/
           zip -r -q Onuros-Wallet-iOS-unsigned.ipa Payload
           mkdir -p ../../dist-ios
-          mv Onuros-Wallet-iOS.ipa ../../dist-ios/
+          mv Onuros-Wallet-iOS-unsigned.ipa ../../dist-ios/
           cd ../../dist-ios && sha256sum * > SHA256SUMS.txt
 
       - name: Upload iOS IPA Artifact
