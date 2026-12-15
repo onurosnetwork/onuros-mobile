@@ -2235,10 +2235,10 @@
     let sessionEntropyHex = null; // Master entropy stored in memory while active
     let sessionNotes = [];
 
+    // Biometric unlock is disabled. The previous implementation encrypted the
+    // seed with a constant derived from a public credential ID; it was not
+    // cryptographically bound to the authenticator and could be bypassed.
     async function checkBiometricSupport() {
-      if (window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
-        return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-      }
       return false;
     }
 
@@ -2321,12 +2321,12 @@
 
       const bioUnlockBtn = document.getElementById('btn-biometric-unlock');
       if (bioUnlockBtn) {
-        bioUnlockBtn.style.display = (bioEnabled && !sessionKeypair && rawVault) ? 'flex' : 'none';
+        bioUnlockBtn.style.display = 'none';
       }
       const bioEnrollBtn = document.getElementById('btn-enroll-bio');
       if (bioEnrollBtn) {
         checkBiometricSupport().then(supported => {
-          bioEnrollBtn.style.display = (supported && !bioEnabled && sessionKeypair) ? 'inline-block' : 'none';
+          bioEnrollBtn.style.display = 'none';
         });
       }
 
@@ -2347,104 +2347,11 @@
     }
 
     async function handleEnrollBiometrics() {
-      if (!sessionKeypair || !sessionEntropyHex) {
-        alert("Please unlock or create your wallet first.");
-        return;
-      }
-      try {
-        const supported = await checkBiometricSupport();
-        if (!supported) {
-          alert("Hardware biometrics (FaceID / TouchID / Android Biometrics) are not supported on this device/browser.");
-          return;
-        }
-
-        const challenge = window.crypto.getRandomValues(new Uint8Array(32));
-        const credential = await navigator.credentials.create({
-          publicKey: {
-            challenge: challenge,
-            rp: { name: "Onuros Shielded Wallet" },
-            user: {
-              id: new TextEncoder().encode(sessionKeypair.address),
-              name: sessionKeypair.address.slice(0, 16),
-              displayName: "Onuros Shielded Account"
-            },
-            pubKeyCredParams: [
-              { alg: -7, type: "public-key" },  // ES256 (Apple Secure Enclave & Android Keymaster)
-              { alg: -257, type: "public-key" } // RS256
-            ],
-            authenticatorSelection: {
-              authenticatorAttachment: "platform",
-              userVerification: "required"
-            },
-            timeout: 60000
-          }
-        });
-
-        if (credential) {
-          const credIdHex = bytesToHex(new Uint8Array(credential.rawId));
-          localStorage.setItem('onuros_bio_enabled', 'true');
-          localStorage.setItem(BIO_CRED_ID_KEY, credIdHex);
-
-          // Encrypt entropy using biometric-derived key
-          const bioVault = await encryptEntropy(sessionEntropyHex, 'BIO_SECURE_ENCLAVE_' + credIdHex);
-          localStorage.setItem(BIO_VAULT_KEY, JSON.stringify(bioVault));
-
-          alert("✓ Biometric Security Enrolled! You can now unlock your shielded wallet using FaceID / TouchID / Fingerprint.");
-          initWalletUI();
-        }
-      } catch (err) {
-        console.warn("Biometric enrollment error:", err);
-        alert("Biometric enrollment failed or cancelled: " + err.message);
-      }
+      alert('Biometric unlock is disabled until an authenticator-bound secret key store is implemented and independently tested.');
     }
 
     async function handleBiometricUnlock() {
-      try {
-        const credIdHex = localStorage.getItem(BIO_CRED_ID_KEY);
-        const bioVaultRaw = localStorage.getItem(BIO_VAULT_KEY);
-        if (!credIdHex || !bioVaultRaw) {
-          alert("Biometrics not enrolled yet.");
-          return;
-        }
-
-        const credIdBytes = hexToBytes(credIdHex);
-        const challenge = window.crypto.getRandomValues(new Uint8Array(32));
-
-        const assertion = await navigator.credentials.get({
-          publicKey: {
-            challenge: challenge,
-            allowCredentials: [{
-              id: new Uint8Array(credIdBytes),
-              type: 'public-key'
-            }],
-            userVerification: 'required',
-            timeout: 60000
-          }
-        });
-
-        if (assertion) {
-          // Hardware biometric assertion verified! Decrypt vault
-          const bioVault = JSON.parse(bioVaultRaw);
-          const entropyHex = await decryptEntropy(bioVault, 'BIO_SECURE_ENCLAVE_' + credIdHex);
-          sessionEntropyHex = entropyHex;
-
-          const entropy = hexToBytes(entropyHex);
-          const wasm = await loadWasmVerifier();
-          const ptr = wasm.exports.alloc_memory(32);
-          new Uint8Array(wasm.exports.memory.buffer, ptr, 32).set(entropy);
-          const resPtr = wasm.exports.wasm_wallet_restore_account(ptr);
-          new Uint8Array(wasm.exports.memory.buffer, ptr, 32).fill(0);
-          wasm.exports.free_memory(ptr, 32);
-          const accountJson = readWasmString(wasm, resPtr);
-          sessionKeypair = JSON.parse(accountJson);
-
-          initWalletUI();
-          handleSyncWalletFilters();
-        }
-      } catch (err) {
-        console.warn("Biometric unlock error:", err);
-        alert("Biometric unlock failed: " + err.message);
-      }
+      alert('Biometric unlock is disabled. Unlock with your vault password instead.');
     }
 
     async function handleCreateWallet() {
@@ -2539,6 +2446,10 @@
       try {
         const vaultObj = JSON.parse(rawVault);
         const entropyHex = await decryptEntropy(vaultObj, pwd);
+        // Retire the legacy biometric vault: its key was derived from a public credential ID.
+        localStorage.removeItem(BIO_VAULT_KEY);
+        localStorage.removeItem(BIO_CRED_ID_KEY);
+        localStorage.removeItem('onuros_bio_enabled');
         if (vaultObj.version !== 2 || vaultObj.iterations !== VAULT_KDF_ITERATIONS) {
           const upgradedVault = await encryptEntropy(entropyHex, pwd);
           localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(upgradedVault));
