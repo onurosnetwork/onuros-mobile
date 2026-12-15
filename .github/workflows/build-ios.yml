@@ -1,4 +1,4 @@
-name: Build iOS IPA & Xcode Archive
+name: Build iOS unsigned IPA & Xcode Archive
 
 on:
   push:
@@ -14,7 +14,7 @@ permissions:
 jobs:
   build-ios:
     name: Build iOS (Xcode Archive & IPA Package)
-    runs-on: macos-13
+    runs-on: macos-15
 
     steps:
       - name: Checkout Code
@@ -29,10 +29,13 @@ jobs:
       - name: Install Dependencies
         run: npm install
 
+      - name: Run security regression tests
+        run: npm test
+
       - name: Sync Capacitor iOS
         run: npx cap sync ios
 
-      - name: Build iOS App (.app binary)
+      - name: Build iOS App (unsigned .app binary)
         working-directory: ios/App
         run: |
           xcodebuild \
@@ -51,7 +54,7 @@ jobs:
         run: |
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -r -q Onuros-Wallet-iOS.ipa Payload
+          zip -r -q Onuros-Wallet-iOS-unsigned.ipa Payload
           mkdir -p ../../dist-ios
           mv Onuros-Wallet-iOS.ipa ../../dist-ios/
           cd ../../dist-ios && sha256sum * > SHA256SUMS.txt
