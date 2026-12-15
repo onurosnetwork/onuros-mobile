@@ -1,10 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
+const path = require('node:path');
 
-const html = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8');
-const manifest = readFileSync(new URL('../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8');
-const filePaths = readFileSync(new URL('../android/app/src/main/res/xml/file_paths.xml', import.meta.url), 'utf8');
+const html = readFileSync(path.join(__dirname, '../www/index.html'), 'utf8');
+const manifest = readFileSync(path.join(__dirname, '../android/app/src/main/AndroidManifest.xml'), 'utf8');
+const filePaths = readFileSync(path.join(__dirname, '../android/app/src/main/res/xml/file_paths.xml'), 'utf8');
 
 test('native API requests use HTTPS', () => {
   assert.match(html, /https:\/\/explorer\.onuros\.com/);
