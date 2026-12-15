@@ -464,6 +464,7 @@
   </style>
 </head>
 <body>
+  <div role="alert" style="position:sticky;top:0;z-index:10000;padding:12px 18px;background:#7f1d1d;color:#fff;text-align:center;font:700 14px/1.4 sans-serif;">SECURITY NOTICE: Experimental test wallet only — never use real funds. Sending, faucet claims, wallet scanning, compliance proofs, checkpoint verification, browser mining, and biometric unlock are disabled. Local key creation/import is not a production security guarantee.</div>
 
   <header>
     <a href="/" class="brand">
@@ -647,8 +648,8 @@
             </div>
             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
               <span class="stark-pill" style="border-color: rgba(16, 185, 129, 0.4); color: #86efac;">AES-256-GCM Vault</span>
-              <span class="stark-pill" style="border-color: rgba(0, 242, 254, 0.4); color: var(--accent-cyan);">MAYO-3 Quantum-Safe</span>
-              <span class="stark-pill" style="border-color: rgba(168, 85, 247, 0.4); color: #c084fc;">Zero-Scan BIP 157</span>
+              <span class="stark-pill" style="border-color: rgba(0, 242, 254, 0.4); color: var(--accent-cyan);">MAYO-3 Post-quantum candidate — not certified</span>
+              <span class="stark-pill" style="border-color: rgba(168, 85, 247, 0.4); color: #c084fc;">Private wallet scanning unavailable</span>
             </div>
           </div>
         </div>
@@ -676,7 +677,7 @@
                 </div>
               </div>
               <button class="btn" onclick="handleCreateWallet()" style="width: 100%; padding: 0.65rem;">
-                Generate Quantum-Safe Shielded Wallet
+                Generate Post-quantum candidate — not certified Shielded Wallet
               </button>
             </div>
 
@@ -773,7 +774,7 @@
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
                   Oblivious Sync (BIP 157)
                 </button>
-                <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.3rem;">Zero query leakage to node</div>
+                <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.3rem;">Privacy properties not verified</div>
               </div>
             </div>
           </div>
@@ -830,7 +831,7 @@
                 Official Onuros Wormhole Software Suite &amp; Binaries
               </h3>
               <p style="color: var(--text-muted); font-size: 0.88rem;">
-                Cryptographically compiled and verified binaries for Windows and Linux x86_64. Native post-quantum MAYO-3 signatures, sub-millisecond Zero-Sync STARK finality, and 100% private shielded transactions.
+                Cryptographically compiled and verified binaries for Windows and Linux x86_64. Native post-quantum MAYO-3 signatures, sub-millisecond Zero-Sync STARK finality, and Shielded transaction submission disabled.
               </p>
             </div>
             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
@@ -952,7 +953,7 @@
             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
               <span class="stark-pill" style="border-color: rgba(16, 185, 129, 0.4); color: #86efac;">JSON-RPC v1</span>
               <span class="stark-pill" style="border-color: rgba(0, 242, 254, 0.4); color: var(--accent-cyan);">Stratum over HTTP</span>
-              <span class="stark-pill" style="border-color: rgba(245, 158, 11, 0.4); color: #fbbf24;">BIP 157/158 Filter Sync</span>
+              <span class="stark-pill" style="border-color: rgba(245, 158, 11, 0.4); color: #fbbf24;">Filter privacy not verified Filter Sync</span>
             </div>
           </div>
         </div>
@@ -970,7 +971,7 @@
             </div>
             <div>
               <strong style="color: #fff;">2. Oblivious Scanning:</strong><br>
-              Poll <span style="font-family: var(--mono); color: #86efac;">POST /v1/wallet/notes/scan</span> or fetch 32-byte BIP 157/158 filters from <span style="font-family: var(--mono); color: #86efac;">GET /v1/chain/filters</span> to detect unspent notes in sub-second time without leaking user keys.
+              Poll <span style="font-family: var(--mono); color: #86efac;">POST /v1/wallet/notes/scan</span> or fetch 32-byte Filter privacy not verified filters from <span style="font-family: var(--mono); color: #86efac;">GET /v1/chain/filters</span> to detect unspent notes in sub-second time without leaking user keys.
             </div>
             <div>
               <strong style="color: #fff;">3. Finality &amp; Confirmations:</strong><br>
@@ -1004,7 +1005,7 @@
             </div>
             <div style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 0.75rem;">
               <span style="color: #86efac; font-weight: 800;">GET</span> <span style="color: #fff;">https://explorer.onuros.com/v1/chain/filters?start={h}&amp;count={n}</span>
-              <div style="color: var(--text-muted); font-size: 0.72rem; margin-top: 0.2rem; font-family: var(--sans);">Streams batch 32-byte BIP 157/158 compact block filters for client-side Zero-Scan balance sync.</div>
+              <div style="color: var(--text-muted); font-size: 0.72rem; margin-top: 0.2rem; font-family: var(--sans);">Streams batch 32-byte Filter privacy not verified compact block filters for client-side Zero-Scan balance sync.</div>
             </div>
             <div style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 0.75rem;">
               <span style="color: #86efac; font-weight: 800;">GET</span> <span style="color: #fff;">https://explorer.onuros.com/v1/mining/work?address=ONRS_...</span>
@@ -1545,6 +1546,7 @@
     }
 
     async function verifyComplianceProof() {
+    if (walletOperationsDisabled()) return;
       const resEl = document.getElementById('innocence-result');
       const auditorPk = document.getElementById('innocence-auditor-pk').value.trim();
       const sessionId = document.getElementById('innocence-session-id').value.trim();
@@ -1590,7 +1592,7 @@
               &bull; Association Set Anchor: <strong style="color:var(--accent-cyan)">PROVEN (Approved Clean Set)</strong><br>
               &bull; On-Chain State Anchor: <strong>CONFIRMED CANONICAL</strong><br>
               &bull; Auditor Scope Binding: <strong>VERIFIED (Non-Replayable)</strong><br>
-              &bull; Plonky3 STARK Proof Frame: <strong>VALID (Soundness 128-bit)</strong><br>
+              &bull; Plonky3 STARK Proof Frame: <strong>VERIFICATION UNAVAILABLE</strong><br>
               &bull; Metadata Leakage: <strong>0 BYTES (Addresses, amounts, and balances remain 100% hidden)</strong>
             </div>
           `;
@@ -1918,6 +1920,7 @@
     }
 
     async function requestFaucet() {
+    if (walletOperationsDisabled()) return;
       const addr = document.getElementById('faucet-addr').value.trim();
       const amount = Number(document.getElementById('faucet-amount').value || 100);
       const resEl = document.getElementById('faucet-result');
@@ -2000,6 +2003,7 @@
     }
 
     async function verifyLightCheckpoint() {
+    if (walletOperationsDisabled()) return;
       const resEl = document.getElementById('light-result');
       resEl.style.display = 'block';
       resEl.style.background = 'rgba(0, 242, 254, 0.1)';
@@ -2110,6 +2114,7 @@
     }
 
     async function toggleBrowserMiner() {
+    if (walletOperationsDisabled()) return;
       const addrInput = document.getElementById('browser-miner-address');
       const address = addrInput.value.trim();
       
@@ -2228,7 +2233,14 @@
     }
 
     // --- In-Browser Post-Quantum Shielded Web Wallet (Web Crypto + WASM) ---
-    const VAULT_STORAGE_KEY = 'onuros_shielded_vault_v1';
+    const WALLET_OPERATIONS_ENABLED = false;
+  function walletOperationsDisabled() {
+    if (WALLET_OPERATIONS_ENABLED) return false;
+    alert('This operation is disabled in the experimental mobile wallet. Do not use real funds.');
+    return true;
+  }
+
+  const VAULT_STORAGE_KEY = 'onuros_shielded_vault_v1';
     const BIO_VAULT_KEY = 'onuros_bio_vault_v1';
     const BIO_CRED_ID_KEY = 'onuros_bio_cred_id_v1';
     let sessionKeypair = null; // Stored strictly in memory closure while unlocked
@@ -2527,6 +2539,7 @@
     }
 
     async function handleSyncWalletFilters() {
+    if (walletOperationsDisabled()) return;
       if (!sessionKeypair) return;
       const syncBtn = document.getElementById('btn-sync-wallet');
       if (syncBtn) syncBtn.innerHTML = 'Syncing...';
@@ -2559,6 +2572,7 @@
     }
 
     async function handleSendTransfer() {
+    if (walletOperationsDisabled()) return;
       if (!sessionKeypair) return;
       const recipient = document.getElementById('wallet-send-recipient').value.trim();
       const amountVal = parseFloat(document.getElementById('wallet-send-amount').value);
