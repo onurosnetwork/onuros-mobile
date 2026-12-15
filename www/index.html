@@ -1459,8 +1459,9 @@
   </footer>
 
   <script>
-    const API_BASE = (window.location.protocol === 'file:' || window.location.origin === 'null')
-      ? 'http://127.0.0.1:8545'
+    const IS_NATIVE_APP = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    const API_BASE = (IS_NATIVE_APP || window.location.protocol === 'file:' || window.location.origin === 'null' || window.location.protocol === 'capacitor:')
+      ? 'https://explorer.onuros.com'
       : window.location.origin;
     const WS_BASE = API_BASE.replace(/^http/, 'ws') + '/v1/ws';
     let blockHistory = [];
