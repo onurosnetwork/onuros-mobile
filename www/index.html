@@ -2262,12 +2262,16 @@
     const VAULT_KDF_ITERATIONS = 600000;
 
     async function deriveAesKey(password, salt, iterations = VAULT_KDF_ITERATIONS) {
-      if (!Number.isSafeInteger(iterations) || iterations < 100000 || iterations > 2000000) {
+      if (iterations !== 100000 && iterations !== VAULT_KDF_ITERATIONS) {
         throw new Error('Unsupported vault KDF iteration count');
       }
       const enc = new TextEncoder();
+      const passwordBytes = enc.encode(password);
+      if (passwordBytes.length === 0 || passwordBytes.length > 1024) {
+        throw new Error('Invalid vault password length');
+      }
       const keyMaterial = await window.crypto.subtle.importKey(
-        'raw', enc.encode(password), { name: 'PBKDF2' }, false, ['deriveKey']
+        'raw', passwordBytes, { name: 'PBKDF2' }, false, ['deriveKey']
       );
       return await window.crypto.subtle.deriveKey(
         {
@@ -2305,6 +2309,9 @@
       const salt = hexToBytes(vaultObj.salt_hex);
       const iv = hexToBytes(vaultObj.iv_hex);
       const ciphertext = hexToBytes(vaultObj.ciphertext_hex);
+      if (salt.length !== 16 || iv.length !== 12 || ciphertext.length < 16) {
+        throw new Error('Malformed encrypted vault');
+      }
       const kdf = vaultObj.kdf || 'PBKDF2-SHA256';
       if (kdf !== 'PBKDF2-SHA256') throw new Error('Unsupported vault KDF');
       const iterations = vaultObj.iterations === undefined ? 100000 : vaultObj.iterations;
@@ -2412,7 +2419,7 @@
         } catch (_) {}
       }
 
-      if (entropyHex.length !== 64) {
+      if (!/^[0-9a-fA-F]{64}$/.test(entropyHex)) {
         alert('Master entropy must be exactly 64 hex characters (32 bytes).');
         return;
       }
