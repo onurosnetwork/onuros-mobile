@@ -2254,8 +2254,14 @@
       return str;
     }
 
-    // Derive 256-bit AES-GCM key from password via PBKDF2 (100,000 iterations)
-    async function deriveAesKey(password, salt) {
+    // New vaults use PBKDF2-HMAC-SHA256 with 600,000 iterations.
+    // Legacy vaults remain readable and are upgraded after successful unlock.
+    const VAULT_KDF_ITERATIONS = 600000;
+
+    async function deriveAesKey(password, salt, iterations = VAULT_KDF_ITERATIONS) {
+      if (!Number.isSafeInteger(iterations) || iterations < 100000 || iterations > 2000000) {
+        throw new Error('Unsupported vault KDF iteration count');
+      }
       const enc = new TextEncoder();
       const keyMaterial = await window.crypto.subtle.importKey(
         'raw', enc.encode(password), { name: 'PBKDF2' }, false, ['deriveKey']
@@ -2264,7 +2270,7 @@
         {
           name: 'PBKDF2',
           salt: salt,
-          iterations: 100000,
+          iterations: iterations,
           hash: 'SHA-256'
         },
         keyMaterial,
@@ -2283,6 +2289,9 @@
         { name: 'AES-GCM', iv: iv }, key, enc.encode(entropyHex)
       );
       return {
+        version: 2,
+        kdf: 'PBKDF2-SHA256',
+        iterations: VAULT_KDF_ITERATIONS,
         salt_hex: bytesToHex(salt),
         iv_hex: bytesToHex(iv),
         ciphertext_hex: bytesToHex(new Uint8Array(ciphertext))
@@ -2293,7 +2302,10 @@
       const salt = hexToBytes(vaultObj.salt_hex);
       const iv = hexToBytes(vaultObj.iv_hex);
       const ciphertext = hexToBytes(vaultObj.ciphertext_hex);
-      const key = await deriveAesKey(password, new Uint8Array(salt));
+      const kdf = vaultObj.kdf || 'PBKDF2-SHA256';
+      if (kdf !== 'PBKDF2-SHA256') throw new Error('Unsupported vault KDF');
+      const iterations = vaultObj.iterations === undefined ? 100000 : vaultObj.iterations;
+      const key = await deriveAesKey(password, new Uint8Array(salt), iterations);
       const decrypted = await window.crypto.subtle.decrypt(
         { name: 'AES-GCM', iv: new Uint8Array(iv) }, key, new Uint8Array(ciphertext)
       );
@@ -2434,8 +2446,8 @@
     async function handleCreateWallet() {
       const p1 = document.getElementById('wallet-create-pwd').value;
       const p2 = document.getElementById('wallet-create-pwd-confirm').value;
-      if (!p1 || p1.length < 8) {
-        alert('Password must be at least 8 characters to encrypt your post-quantum vault.');
+      if (!p1 || p1.length < 12) {
+        alert('Password must be at least 12 characters to encrypt your post-quantum vault.');
         return;
       }
       if (p1 !== p2) {
@@ -2475,8 +2487,8 @@
     async function handleImportWallet() {
       const input = document.getElementById('wallet-import-entropy').value.trim();
       const pwd = document.getElementById('wallet-import-pwd').value;
-      if (!input || !pwd || pwd.length < 8) {
-        alert('Please provide a valid 64-char entropy hex / keystore JSON and an 8+ character password.');
+      if (!input || !pwd || pwd.length < 12) {
+        alert('Please provide a valid 64-char entropy hex / keystore JSON and an 12+ character password.');
         return;
       }
 
@@ -2521,6 +2533,10 @@
       try {
         const vaultObj = JSON.parse(rawVault);
         const entropyHex = await decryptEntropy(vaultObj, pwd);
+        if (vaultObj.version !== 2 || vaultObj.iterations !== VAULT_KDF_ITERATIONS) {
+          const upgradedVault = await encryptEntropy(entropyHex, pwd);
+          localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(upgradedVault));
+        }
         
         // Derive account in WASM
         const wasm = await loadWasmVerifier();
