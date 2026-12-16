@@ -56,10 +56,10 @@ jobs:
           mv Onuros-Wallet-iOS-unsigned.zip ../../dist-ios/
           cd ../../dist-ios && sha256sum * > SHA256SUMS.txt
 
-      - name: Upload iOS IPA Artifact
+      - name: Upload unsigned iOS build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: onuros-ios-builds
+          name: onuros-ios-unsigned-builds
           path: dist-ios/
 
       - name: Publish to GitHub Releases (On Version Tag)
