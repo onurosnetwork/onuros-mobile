@@ -9,7 +9,7 @@ on:
 jobs:
   deploy-testflight:
     name: Build & Upload to Apple TestFlight
-    runs-on: macos-13
+    runs-on: macos-15
     env:
       APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
       APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
