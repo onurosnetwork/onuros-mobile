@@ -50,14 +50,19 @@ jobs:
       - name: Build Release APK & AAB
         working-directory: android
         run: |
-          ./gradlew assembleRelease --no-daemon || true
-          ./gradlew bundleRelease --no-daemon || true
+          ./gradlew assembleRelease --no-daemon
+          ./gradlew bundleRelease --no-daemon
 
       - name: Package Artifacts
         run: |
           mkdir -p dist-android
           cp android/app/build/outputs/apk/debug/app-debug.apk dist-android/Onuros-Wallet-debug.apk
-          find android/app/build/outputs/ -name "*.aab" -exec cp {} dist-android/Onuros-Wallet-GooglePlay.aab \; || true
+          release_apk=$(find android/app/build/outputs/apk/release -name "*.apk" -print -quit)
+          test -n "$release_apk"
+          cp "$release_apk" dist-android/Onuros-Wallet-release.apk
+          release_aab=$(find android/app/build/outputs/bundle/release -name "*.aab" -print -quit)
+          test -n "$release_aab"
+          cp "$release_aab" dist-android/Onuros-Wallet-GooglePlay.aab
           cd dist-android && sha256sum * > SHA256SUMS.txt
 
       - name: Upload Android Artifacts
