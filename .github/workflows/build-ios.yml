@@ -1,4 +1,4 @@
-name: Build iOS IPA & Xcode Archive
+name: Build unsigned iOS app artifact
 
 on:
   push:
@@ -14,7 +14,7 @@ permissions:
 jobs:
   build-ios:
     name: Build iOS (Xcode Archive & IPA Package)
-    runs-on: macos-13
+    runs-on: macos-15
 
     steps:
       - name: Checkout Code
@@ -27,7 +27,7 @@ jobs:
           cache: 'npm'
 
       - name: Install Dependencies
-        run: npm install
+        run: npm ci
 
       - name: Sync Capacitor iOS
         run: npx cap sync ios
@@ -36,7 +36,7 @@ jobs:
         working-directory: ios/App
         run: |
           xcodebuild \
-            -workspace App.xcworkspace \
+            -project App.xcodeproj \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
@@ -46,20 +46,20 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             build
 
-      - name: Package App into IPA Payload
+      - name: Package unsigned app bundle
         working-directory: ios/App
         run: |
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -r -q Onuros-Wallet-iOS.ipa Payload
+          zip -r -q Onuros-Wallet-iOS-unsigned.zip Payload
           mkdir -p ../../dist-ios
-          mv Onuros-Wallet-iOS.ipa ../../dist-ios/
+          mv Onuros-Wallet-iOS-unsigned.zip ../../dist-ios/
           cd ../../dist-ios && sha256sum * > SHA256SUMS.txt
 
-      - name: Upload iOS IPA Artifact
+      - name: Upload unsigned iOS build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: onuros-ios-builds
+          name: onuros-ios-unsigned-builds
           path: dist-ios/
 
       - name: Publish to GitHub Releases (On Version Tag)
